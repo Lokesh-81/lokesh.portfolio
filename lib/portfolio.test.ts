@@ -80,3 +80,12 @@ test('an existing L.O.K CMS record wins and is never duplicated or overwritten',
   assert.equal(merged.find(p => p.id === 'cms-lok')?.title,'My edited project');
   assert.equal(merged.find(p => p.id === 'cms-lok')?.isPublished,false);
 });
+
+test('L.O.K is a normal full stack project, including legacy cache and CMS rows', () => {
+  const seed = initialProjectsData.find(p => p.id === 'lok-password-manager')!;
+  assert.equal(mergeRequiredProjects([]).find(p => p.id === seed.id)?.category, 'Full Stack Applications');
+  const legacy = { ...seed, category: 'Cybersecurity · Full-Stack Web Application' };
+  const projects = mergeRequiredProjects([legacy]);
+  assert.equal(projects.find(p => p.id === seed.id)?.category, 'Full Stack Applications');
+  assert.equal(projects.filter(p => p.id === seed.id).length, 1);
+});

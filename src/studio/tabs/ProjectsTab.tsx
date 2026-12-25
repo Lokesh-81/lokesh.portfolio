@@ -61,9 +61,9 @@ export function ProjectsTab({ showToast }: ProjectsTabProps) {
       id: 'lok-password-manager',
       name: 'L.O.K — Lock. Organize. Keep.',
       title: 'L.O.K — Lock. Organize. Keep.',
-      tagline: 'Private, secure, cinematic credential management.',
-      description: 'L.O.K is a modern, security-focused password manager designed to securely store, organize, and manage digital credentials. It features client-side encryption, multi-factor authentication, secure account recovery, and session management, wrapped in a minimalist, cinematic interface that prioritizes privacy and user experience.',
-      category: 'Cybersecurity · Full-Stack Web Application',
+      tagline: 'A simple password manager for organizing digital credentials.',
+      description: 'L.O.K is a password manager designed to store, organize, and manage digital credentials. It features client-side encryption, multi-factor authentication, secure account recovery, and session management, wrapped in a minimalist, cinematic interface that prioritizes privacy and user experience.',
+      category: 'Full Stack Applications',
       role: 'Full-Stack Developer',
       status: 'Live',
       liveUrl: 'https://lok-snowy.vercel.app/',
@@ -387,7 +387,6 @@ export function ProjectsTab({ showToast }: ProjectsTabProps) {
                   >
                     <option value="Creative Platform & Correspondence">Creative Platform & Correspondence</option>
                     <option value="Full Stack Applications">Full Stack Applications</option>
-                    <option value="Cybersecurity · Full-Stack Web Application">Cybersecurity · Full-Stack Web Application</option>
                     <option value="Enterprise Web Platforms">Enterprise Web Platforms</option>
                     <option value="Cloud Infrastructure & AI Tools">Cloud Infrastructure & AI Tools</option>
                     <option value="AI & FinTech Platform">AI & FinTech Platform</option>
@@ -399,7 +398,6 @@ export function ProjectsTab({ showToast }: ProjectsTabProps) {
                     {editingProject.category && ![
                       'Creative Platform & Correspondence',
                       'Full Stack Applications',
-                      'Cybersecurity · Full-Stack Web Application',
                       'Enterprise Web Platforms',
                       'Cloud Infrastructure & AI Tools',
                       'AI & FinTech Platform',

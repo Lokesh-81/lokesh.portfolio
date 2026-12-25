@@ -6,17 +6,17 @@ import { ProjectCard } from './project-card';
 import { usePortfolio } from '@/lib/portfolio-context';
 import { useLanguage } from '@/i18n';
 import { projects as fallbackProjects, type Project } from '@/lib/data/projects';
+import { mergeRequiredProjects } from '@/lib/project-catalog';
 
 export function ProjectsSection() {
   const { projects: contextProjects } = usePortfolio();
   const { t } = useLanguage();
   const [selectedCategory, setSelectedCategory] = useState('All');
-  const allProjects: Project[] = contextProjects?.length ? contextProjects.filter(project => project.isPublished !== false && project.visible !== false) as any : fallbackProjects;
+  const allProjects: Project[] = contextProjects?.length ? mergeRequiredProjects(contextProjects).filter(project => project.isPublished !== false && project.visible !== false) as any : fallbackProjects;
   const categories = [
     { key: 'All', label: t('work.filter.all') },
     { key: 'AI & FinTech', label: t('work.filter.aiFintech') },
     { key: 'Healthcare', label: t('work.filter.healthcare') },
-    { key: 'Cybersecurity', label: 'Cybersecurity' },
     { key: 'Business & Startups', label: t('work.filter.business') },
     { key: 'Creative & EdTech', label: t('work.filter.creative') },
   ];
@@ -24,7 +24,6 @@ export function ProjectsSection() {
     if (selectedCategory === 'All') return true;
     if (selectedCategory === 'AI & FinTech') return project.category.includes('AI') || project.category.includes('FinTech');
     if (selectedCategory === 'Healthcare') return project.category.includes('Healthcare');
-    if (selectedCategory === 'Cybersecurity') return /cybersecurity|security|password/i.test(project.category);
     if (selectedCategory === 'Business & Startups') return ['Business', 'Startup', 'Corporate'].some((word) => project.category.includes(word));
     if (selectedCategory === 'Creative & EdTech') return ['Photography', 'Education', 'EdTech', 'Creative', 'Correspondence'].some((word) => project.category.includes(word));
     return true;
