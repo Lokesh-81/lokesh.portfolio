@@ -5,6 +5,7 @@ import { GlowEffect } from '@/components/core/glow-effect';
 import { ExternalLink, CheckCircle2, Github } from 'lucide-react';
 import { useLanguage } from '@/i18n';
 import type { Project } from '@/lib/data/projects';
+import { ProjectLogo } from './project-logo';
 
 export interface ProjectCardProps {
   key?: React.Key;
@@ -110,7 +111,9 @@ export function ProjectCard({ project, onHoverStart, onHoverEnd, disableCardClic
             )}
 
             {/* Project Title & Tagline */}
-            <div className="mt-4">
+            <div className="mt-4 flex items-start gap-3">
+              <ProjectLogo name={projectName} url={project.logoUrl} />
+              <div className="min-w-0 flex-1">
               {project.liveUrl ? (
                 <a
                   href={project.liveUrl}
@@ -131,6 +134,7 @@ export function ProjectCard({ project, onHoverStart, onHoverEnd, disableCardClic
               <p className="mt-1 text-xs sm:text-sm font-medium text-[#D8B4E8]">
                 {projectTagline}
               </p>
+              </div>
             </div>
 
             {/* Project Description */}

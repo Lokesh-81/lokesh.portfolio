@@ -6,6 +6,8 @@ import { uploadMediaToSupabase } from '@/lib/supabase';
 import { toGoogleDriveImageUrl } from '../google-drive';
 import { StudioDropzone } from '../StudioDropzone';
 import type { ProjectItem } from '@/lib/portfolio-types';
+import { normalizeProjectLogoUrl, validateProjectLogo } from '@/lib/project-logo-utils';
+import { ProjectLogo } from '@/components/portfolio/project-logo';
 import {
   Plus,
   Edit2,
@@ -32,6 +34,7 @@ export function ProjectsTab({ showToast }: ProjectsTabProps) {
 
   const [editingProject, setEditingProject] = useState<Partial<ProjectItem> | null>(null);
   const [isUploading, setIsUploading] = useState(false);
+  const [isUploadingLogo, setIsUploadingLogo] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
   const [techInput, setTechInput] = useState('');
   const [highlightInput, setHighlightInput] = useState('');
@@ -82,6 +85,7 @@ export function ProjectsTab({ showToast }: ProjectsTabProps) {
       title: p.title || p.name || '',
       name: p.name || p.title || '',
       imageUrl: p.imageUrl || p.image || p.coverImageUrl || '',
+      logoUrl: p.logoUrl || '',
       keyHighlights: p.keyHighlights || p.whatIWorkedOn || [],
     });
     setTechInput('');
@@ -136,6 +140,22 @@ export function ProjectsTab({ showToast }: ProjectsTabProps) {
     }
   };
 
+  const handleLogoUpload = async (file: File | undefined) => {
+    if (!file || !editingProject || isUploadingLogo) return;
+    const projectId = editingProject.id;
+    setIsUploadingLogo(true);
+    try {
+      await validateProjectLogo(file);
+      const res = await uploadMediaToSupabase(file, 'project-logos');
+      setEditingProject(prev => prev && prev.id === projectId ? { ...prev, logoUrl: res.url } : prev);
+      showToast('Logo uploaded. Save Project to publish it.', 'success');
+    } catch (err: any) {
+      showToast(err.message || 'Logo upload failed', 'error');
+    } finally {
+      setIsUploadingLogo(false);
+    }
+  };
+
   const handleAddTech = () => {
     if (!techInput.trim() || !editingProject) return;
     const current = editingProject.technologies || [];
@@ -176,12 +196,22 @@ export function ProjectsTab({ showToast }: ProjectsTabProps) {
       return;
     }
 
+    if (isUploading || isUploadingLogo) {
+      showToast('Wait for the image upload to finish.', 'error');
+      return;
+    }
+    const logoUrl = normalizeProjectLogoUrl(toGoogleDriveImageUrl(editingProject.logoUrl || ''));
+    if (editingProject.logoUrl?.trim() && !logoUrl) {
+      showToast('Enter a valid HTTPS image URL for the logo.', 'error');
+      return;
+    }
     setIsSaving(true);
     try {
       await saveProject({
         ...editingProject,
         title,
         name: title,
+        logoUrl,
         image: editingProject.imageUrl || '',
         coverImageUrl: editingProject.imageUrl || '',
         whatIWorkedOn: editingProject.keyHighlights || [],
@@ -190,7 +220,7 @@ export function ProjectsTab({ showToast }: ProjectsTabProps) {
       showToast(`Project "${title}" saved!`, 'success');
       setEditingProject(null);
     } catch (err: any) {
-      showToast('Failed to save project', 'error');
+      showToast(err?.message || 'Failed to save project', 'error');
     } finally {
       setIsSaving(false);
     }
@@ -261,7 +291,8 @@ export function ProjectsTab({ showToast }: ProjectsTabProps) {
                 )}
               </div>
 
-              <div>
+              <ProjectLogo name={project.title || project.name} url={project.logoUrl} className="!h-10 !w-10 !rounded-lg !p-1.5" />
+              <div className="min-w-0">
                 <div className="flex flex-wrap items-center gap-2">
                   <h3 className="text-sm font-semibold text-[#E0E7FF]">{project.title || project.name || 'Untitled Project'}</h3>
                   {project.featured && (
@@ -471,6 +502,21 @@ export function ProjectsTab({ showToast }: ProjectsTabProps) {
                 />
               </div>
 
+              {/* Logo is independent from the optional project cover screenshot. */}
+              <div className="rounded-xl border border-[#64748B]/40 p-3">
+                <label htmlFor="project-logo-url" className="block text-sm font-semibold text-[#CBD5E1] mb-1">Project logo (optional)</label>
+                <p className="mb-3 text-xs text-[#94A3B8]">This appears beside the project title, without cropping. PNG, JPEG or WebP, up to 5 MB. Transparent PNG works well.</p>
+                <div className="flex items-center gap-3 mb-3">
+                  <ProjectLogo name={editingProject.title || editingProject.name || 'Project'} url={editingProject.logoUrl} className="!h-20 !w-20" />
+                  <div className="min-w-0 flex-1">
+                    <p className="text-xs font-semibold text-[#CBD5E1]">{editingProject.logoUrl ? 'Logo preview' : 'No logo selected — initials shown'}</p>
+                    {editingProject.logoUrl && <button type="button" onClick={() => setEditingProject(prev => prev ? { ...prev, logoUrl: '' } : prev)} disabled={isUploadingLogo} className="mt-2 rounded-lg border border-red-400 px-3 py-1.5 text-xs font-semibold text-red-300">Remove logo</button>}
+                  </div>
+                </div>
+                <StudioDropzone accept="image/png,image/jpeg,image/webp" title={isUploadingLogo ? 'Uploading logo…' : 'Drop a project logo here'} description="Drag & drop or browse files" disabled={isUploadingLogo} compact onFiles={files => void handleLogoUpload(files[0])} />
+                <input id="project-logo-url" type="url" value={editingProject.logoUrl || ''} onChange={e => setEditingProject(prev => prev ? { ...prev, logoUrl: e.target.value } : prev)} onBlur={e => setEditingProject(prev => prev ? { ...prev, logoUrl: toGoogleDriveImageUrl(e.target.value) } : prev)} disabled={isUploadingLogo} placeholder="Or paste a public HTTPS image URL" className="mt-2 w-full rounded-xl border border-[#1F2937] bg-[#0B132B] px-3 py-2 text-xs text-[#E0E7FF] focus:border-[#60A5FA] focus:outline-none" />
+              </div>
+
               {/* Image Upload */}
               <div>
                 <label className="block text-xs font-medium text-[#CBD5E1] mb-1">Project thumbnail (optional)</label>
@@ -594,7 +640,7 @@ export function ProjectsTab({ showToast }: ProjectsTabProps) {
                 </button>
                 <button
                   type="submit"
-                  disabled={isSaving}
+                  disabled={isSaving || isUploading || isUploadingLogo}
                   className="inline-flex items-center gap-2 rounded-xl bg-[#2563EB] px-5 py-2.5 text-xs font-semibold text-white shadow-md hover:bg-[#1D4ED8] transition-all disabled:opacity-50 cursor-pointer"
                 >
                   {isSaving ? <RefreshCw className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}

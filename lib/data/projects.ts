@@ -3,6 +3,7 @@ export interface Project {
   number: string;
   name: string;
   title?: string;
+  logoUrl?: string;
   category: string;
   tagline: string;
   description: string;

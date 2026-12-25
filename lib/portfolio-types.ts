@@ -74,6 +74,7 @@ export interface ProjectItem {
   caseStudyUrl?: string;
   coverImageUrl?: string;
   imageUrl?: string;
+  logoUrl?: string;
   year?: string;
   image?: string;
   galleryImages?: string[];

@@ -1,6 +1,6 @@
 import { createClient, type User, type Session } from '@supabase/supabase-js';
 import { mergeRequiredProjects } from './project-catalog';
-import type { TestimonialItem } from '@/lib/portfolio-types';
+import type { TestimonialItem, ProjectItem } from '@/lib/portfolio-types';
 import { saveDocumentToDb, broadcastPortfolioSync, saveActiveResumeDocument } from '@/lib/document-storage';
 import {
   initialProfileData,
@@ -12,7 +12,6 @@ import {
   type ProfileData,
   type ExperienceItem,
   type TechItem,
-  type ProjectItem,
   type SocialData,
   type ContactData
 } from '@/lib/firebase';
@@ -891,6 +890,7 @@ export async function loadPortfolioDataset() {
         year: row.year || '2026',
         image: row.image || row.imageUrl || row.coverImageUrl || '',
         imageUrl: row.image || row.imageUrl || row.coverImageUrl || '',
+        logoUrl: row.logo_url || row.logoUrl || '',
         galleryImages: Array.isArray(row.gallery_images) ? row.gallery_images : [],
         accentColor: row.accent_color || '#2563EB',
         gradient: row.gradient || 'from-blue-900/40 via-indigo-950/20 to-black/60',

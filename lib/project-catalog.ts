@@ -1,4 +1,5 @@
-import { initialProjectsData, type ProjectItem } from './firebase';
+import { initialProjectsData } from './firebase';
+import type { ProjectItem } from './portfolio-types';
 
 /** Keep explicitly shipped portfolio projects when a nonempty database or stale cache wins. */
 export function mergeRequiredProjects(items: readonly ProjectItem[]): ProjectItem[] {

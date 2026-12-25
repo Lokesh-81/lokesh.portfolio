@@ -13,7 +13,7 @@ export function StudioLogin({ onSuccess, onExit }: StudioLoginProps) {
   const { loginStudioAdmin } = usePortfolio();
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
-  const [rememberMe, setRememberMe] = useState(false);
+  const [rememberMe, setRememberMe] = useState(true);
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
@@ -80,7 +80,7 @@ export function StudioLogin({ onSuccess, onExit }: StudioLoginProps) {
                   <button type="button" aria-label={showPassword ? 'Hide password' : 'Show password'} onClick={() => setShowPassword(v => !v)}>{showPassword ? <EyeOff size={19}/> : <Eye size={19}/>}</button>
                 </div>
               </div>
-              <label className="studio-auth-remember"><input type="checkbox" checked={rememberMe} onChange={event => setRememberMe(event.target.checked)} disabled={loading}/> Keep me signed in</label>
+              <label className="studio-auth-remember"><input type="checkbox" checked={rememberMe} onChange={event => setRememberMe(event.target.checked)} disabled={loading}/> Keep me signed in on this device</label>
               <button className="studio-auth-primary" type="submit" disabled={loading}>{loading ? 'Verifying credentials…' : <>Sign in to Studio <ArrowRight size={18}/></>}</button>
             </form>
           )}

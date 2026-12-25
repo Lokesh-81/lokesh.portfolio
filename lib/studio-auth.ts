@@ -40,12 +40,14 @@ export function clearStoredSession(): void {
 }
 function saveSession(token: string, user: AdminUser, expiresAt: string, rememberMe: boolean): void {
   if (typeof window === 'undefined') return;
-  clearStoredSession();
+  clearLegacyCredentials();
   const storage = rememberMe ? localStorage : sessionStorage;
+  const other = rememberMe ? sessionStorage : localStorage;
   storage.setItem(STORAGE_KEY_TOKEN, token);
   storage.setItem(STORAGE_KEY_USER, JSON.stringify(user));
   storage.setItem(STORAGE_KEY_EXPIRES, expiresAt);
   storage.setItem(STORAGE_KEY_REMEMBER, String(rememberMe));
+  for (const key of [STORAGE_KEY_TOKEN, STORAGE_KEY_USER, STORAGE_KEY_EXPIRES, STORAGE_KEY_REMEMBER]) other.removeItem(key);
 }
 function parseUser(value: any): AdminUser | null {
   if (!value || typeof value.username !== 'string' || !value.username || value.role !== 'admin') return null;
@@ -57,7 +59,7 @@ async function rpc(name: string, args: Record<string, unknown>) {
 }
 
 export const studioAuth = {
-  async login(usernameInput: string, passwordInput: string, rememberMe = false): Promise<{ success: boolean; user?: AdminUser; error?: string }> {
+  async login(usernameInput: string, passwordInput: string, rememberMe = true): Promise<{ success: boolean; user?: AdminUser; error?: string }> {
     const username = usernameInput.trim();
     if (!username || !passwordInput) return { success: false, error: 'Enter both your username and password.' };
     clearLegacyCredentials();
@@ -80,26 +82,32 @@ export const studioAuth = {
     } catch { return { success: false, error: UNAVAILABLE }; }
   },
 
-  async verifySession(): Promise<{ valid: boolean; user?: AdminUser }> {
+  async verifySession(): Promise<{ valid: boolean; user?: AdminUser; unavailable?: boolean }> {
     clearLegacyCredentials();
     const token = getStoredSessionToken();
-    if (!token || !Number.isFinite(Date.parse(storageValue(STORAGE_KEY_EXPIRES) || '')) || Date.parse(storageValue(STORAGE_KEY_EXPIRES) || '') <= Date.now()) {
-      clearStoredSession(); return { valid: false };
-    }
+    if (!token) { clearStoredSession(); return { valid: false }; }
     try {
+      // The server decides whether the persisted session remains valid; a stale
+      // local expiration must not discard a session that was renewed elsewhere.
       const { data, error } = await rpc('studio_admin_verify_session', { p_session_token: token });
-      if (error) return { valid: false };
-      const user = parseUser(data?.user);
-      if (data?.valid === true && user) return { valid: true, user };
-      clearStoredSession();
-    } catch { /* fail closed; no offline admin access */ }
-    return { valid: false };
+      if (getStoredSessionToken() !== token || error || !data) return { valid: false, unavailable: true };
+      const user = parseUser(data.user);
+      if (data.valid === true && user) {
+        const expiresAt = data.expires_at || storageValue(STORAGE_KEY_EXPIRES) || '';
+        if (!Number.isFinite(Date.parse(expiresAt)) || Date.parse(expiresAt) <= Date.now()) return { valid: false, unavailable: true };
+        const rememberMe = typeof data.remember_me === 'boolean' ? data.remember_me : storageValue(STORAGE_KEY_REMEMBER) === 'true';
+        saveSession(token, user, expiresAt, rememberMe);
+        return { valid: true, user };
+      }
+      if (data.valid === false) { clearStoredSession(); return { valid: false }; }
+      return { valid: false, unavailable: true };
+    } catch { return { valid: false, unavailable: true }; } // do not discard credentials on outage
   },
 
   async logout(): Promise<void> {
     const token = getStoredSessionToken();
-    try { if (token) await rpc('studio_admin_logout', { p_session_token: token }); } catch {}
     clearStoredSession();
+    try { if (token) await rpc('studio_admin_logout', { p_session_token: token }); } catch {}
   },
 
   async logoutAll(): Promise<{ success: boolean }> {

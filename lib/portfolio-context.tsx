@@ -1,11 +1,10 @@
 "use client"
 
-import React, { createContext, useContext, useEffect, useState, useCallback } from "react"
+import React, { createContext, useContext, useEffect, useState, useCallback, useRef } from "react"
 import {
   type ProfileData,
   type ExperienceItem,
   type TechItem,
-  type ProjectItem,
   type SocialData,
   type ContactData,
   initialProfileData,
@@ -50,8 +49,9 @@ import {
   setLocal
 } from "@/lib/supabase"
 import { broadcastPortfolioSync, subscribeToPortfolioSync } from "@/lib/document-storage"
-import type { TestimonialItem } from "@/lib/portfolio-types"
-import { studioAuth, type AdminUser } from "@/lib/studio-auth"
+import type { TestimonialItem, ProjectItem } from "@/lib/portfolio-types"
+import { normalizeProjectLogoUrl } from "@/lib/project-logo-utils"
+import { studioAuth, getStoredSessionToken, type AdminUser } from "@/lib/studio-auth"
 
 async function persistSupabaseWrite(query: PromiseLike<{ error: { message: string; code?: string } | null }>): Promise<void> {
   const { error } = await query;
@@ -90,6 +90,8 @@ export interface PortfolioContextValue {
   // Auth
   isAdminAuthenticated: boolean
   isAuthLoading: boolean
+  isAuthUnavailable: boolean
+  retryStudioAuth: () => Promise<void>
   adminUser: { id?: string; username: string; displayName: string; role: string } | null
   loginStudioAdmin: (username: string, password?: string, rememberMe?: boolean) => Promise<{ success: boolean; error?: string }>
   logoutStudioAdmin: () => Promise<void>
@@ -488,6 +490,7 @@ export function PortfolioProvider({ children }: { children: React.ReactNode }) {
       title: projectName,
       image: projectImage,
       imageUrl: projectImage,
+      logoUrl: normalizeProjectLogoUrl(item.logoUrl),
       whatIWorkedOn: projectHighlights,
       keyHighlights: projectHighlights,
       category: item.category || 'Full Stack Applications',
@@ -498,8 +501,6 @@ export function PortfolioProvider({ children }: { children: React.ReactNode }) {
     const updated = exists
       ? projects.map((p) => (p.id === item.id ? normalizedItem : p))
       : [normalizedItem, ...projects]
-    setProjects(updated)
-    setLocal(CACHE_KEYS.PROJECTS, updated)
     try {
       await persistSupabaseWrite(supabase.from('projects').upsert([
         {
@@ -518,6 +519,7 @@ export function PortfolioProvider({ children }: { children: React.ReactNode }) {
           case_study_url: normalizedItem.caseStudyUrl || '',
           year: normalizedItem.year || '2026',
           image: normalizedItem.image || '',
+          logo_url: normalizedItem.logoUrl || '',
           gallery_images: normalizedItem.galleryImages || [],
           accent_color: normalizedItem.accentColor || '#2563EB',
           gradient: normalizedItem.gradient || 'from-blue-900/40 via-indigo-950/20 to-black/60',
@@ -527,6 +529,8 @@ export function PortfolioProvider({ children }: { children: React.ReactNode }) {
           updated_at: new Date().toISOString(),
         },
       ]))
+      setProjects(updated)
+      setLocal(CACHE_KEYS.PROJECTS, updated)
     } catch (error) {
       throw error;
     }
@@ -1021,39 +1025,68 @@ export function PortfolioProvider({ children }: { children: React.ReactNode }) {
   const [adminUser, setAdminUser] = useState<AdminUser | null>(null)
   const [isAuthLoading, setIsAuthLoading] = useState<boolean>(true)
 
+  const [isAuthUnavailable, setIsAuthUnavailable] = useState(false)
+  const authRevision = useRef(0)
+  const authCheckInProgress = useRef(false)
+
+  const verifyStudioSession = useCallback(async (showLoading = false) => {
+    if (authCheckInProgress.current) return
+    authCheckInProgress.current = true
+    const revision = authRevision.current
+    if (showLoading) setIsAuthLoading(true)
+    try {
+      const res = await studioAuth.verifySession()
+      if (revision !== authRevision.current) return
+      setIsAuthUnavailable(Boolean(res.unavailable))
+      if (res.unavailable) return // retain any already-verified session during a temporary outage
+      setIsAdminAuthenticated(Boolean(res.valid && res.user))
+      setAdminUser(res.valid && res.user ? res.user : null)
+    } finally {
+      authCheckInProgress.current = false
+      setIsAuthLoading(false)
+    }
+  }, [])
+
+  const retryStudioAuth = useCallback(() => verifyStudioSession(true), [verifyStudioSession])
+
   useEffect(() => {
-    const initAuth = async () => {
-      try {
-        const res = await studioAuth.verifySession()
-        if (res.valid) {
-          setIsAdminAuthenticated(true)
-          setAdminUser(res.user || { username: 'Lokesh', displayName: 'Lokesh', role: 'admin' })
-        } else {
-          setIsAdminAuthenticated(false)
-          setAdminUser(null)
-        }
-      } catch {
+    void verifyStudioSession(true)
+    const verifyWhenActive = () => {
+      if (document.visibilityState === 'visible' && getStoredSessionToken()) void verifyStudioSession()
+    }
+    const checkLogout = (event: StorageEvent) => {
+      if (event.key === 'lokesh_studio_session_token' && !getStoredSessionToken()) {
+        authRevision.current++
         setIsAdminAuthenticated(false)
         setAdminUser(null)
-      } finally {
-        setIsAuthLoading(false)
+        setIsAuthUnavailable(false)
       }
     }
-
-    initAuth()
-  }, [])
+    const timer = window.setInterval(verifyWhenActive, 5 * 60 * 1000)
+    window.addEventListener('focus', verifyWhenActive)
+    document.addEventListener('visibilitychange', verifyWhenActive)
+    window.addEventListener('storage', checkLogout)
+    return () => {
+      window.clearInterval(timer)
+      window.removeEventListener('focus', verifyWhenActive)
+      document.removeEventListener('visibilitychange', verifyWhenActive)
+      window.removeEventListener('storage', checkLogout)
+    }
+  }, [verifyStudioSession])
 
   const loginStudioAdmin = async (
     usernameOrPass: string,
     passwordInput?: string,
-    rememberMe: boolean = false
+    rememberMe: boolean = true
   ): Promise<{ success: boolean; error?: string }> => {
     // Initial session verification and form submission have separate loading states.
     // Toggling isAuthLoading here unmounts StudioLogin and discards its error state.
     const username = passwordInput !== undefined ? usernameOrPass : 'Lokesh'
     const password = passwordInput !== undefined ? passwordInput : usernameOrPass
+    authRevision.current++
     const res = await studioAuth.login(username, password, rememberMe)
     if (res.success && res.user) {
+      setIsAuthUnavailable(false)
       setIsAdminAuthenticated(true)
       setAdminUser(res.user)
       return { success: true }
@@ -1062,9 +1095,11 @@ export function PortfolioProvider({ children }: { children: React.ReactNode }) {
   }
 
   const logoutStudioAdmin = async () => {
-    await studioAuth.logout()
+    authRevision.current++
+    setIsAuthUnavailable(false)
     setIsAdminAuthenticated(false)
     setAdminUser(null)
+    await studioAuth.logout()
   }
 
   const changeAdminPassword = async (newPassword: string, currentPassword?: string) => {
@@ -1080,6 +1115,8 @@ export function PortfolioProvider({ children }: { children: React.ReactNode }) {
   }
 
   const logoutAllAdminSessions = async () => {
+    authRevision.current++
+    setIsAuthUnavailable(false)
     const res = await studioAuth.logoutAll()
     setIsAdminAuthenticated(false)
     setAdminUser(null)
@@ -1119,6 +1156,8 @@ export function PortfolioProvider({ children }: { children: React.ReactNode }) {
         isSupabaseConnected: supabaseStatus === 'connected',
         isAdminAuthenticated,
         isAuthLoading,
+        isAuthUnavailable,
+        retryStudioAuth,
         adminUser,
         loginStudioAdmin,
         logoutStudioAdmin,

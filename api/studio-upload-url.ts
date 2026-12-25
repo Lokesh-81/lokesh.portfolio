@@ -30,6 +30,10 @@ export default async function handler(req: any, res: any) {
     return res.status(400).json({ error: 'Choose a file smaller than 50 MB.' });
   }
 
+  if (folder === 'project-logos' && (size > 5 * 1024 * 1024 || !['image/png','image/jpeg','image/webp'].includes(contentType))) {
+    return res.status(400).json({ error: 'Project logos must be PNG, JPEG or WebP and smaller than 5 MB.' });
+  }
+
   try {
     const verifyResponse = await fetch(`${SUPABASE_URL}/rest/v1/rpc/studio_admin_verify_session`, {
       method: 'POST',
