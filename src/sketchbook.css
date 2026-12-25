@@ -2696,3 +2696,55 @@ html.scroll-motion-ready .portfolio-shell .scroll-motion-item:not(.scroll-motion
 
 /* Numeric badge-count chips are not part of the visible badge UI. */
 .portfolio-shell #certifications .credential-category-count {display:none!important}
+
+
+/* Portfolio repair: keep multi-line technology descriptions inside their marquee rows. */
+.portfolio-shell .skills-marquee-panel .portfolio-tech-marquee .tech-marquee-row {
+  height: 148px !important;
+  overflow: hidden !important;
+}
+.portfolio-shell .skills-marquee-panel .portfolio-tech-marquee .tech-marquee-track {
+  height: 144px !important;
+  align-items: center !important;
+}
+.portfolio-shell .skills-marquee-panel .portfolio-tech-marquee .tech-stack-card {
+  box-sizing: border-box !important;
+  width: 300px !important;
+  min-width: 300px !important;
+  max-width: 300px !important;
+  flex: 0 0 300px !important;
+  height: 126px !important;
+  min-height: 126px !important;
+  max-height: none !important;
+  align-items: center !important;
+  overflow: visible !important;
+  padding: 13px 16px !important;
+}
+.portfolio-shell .skills-marquee-panel .portfolio-tech-marquee .tech-stack-card__content {
+  height: auto !important;
+  min-width: 0 !important;
+  overflow: visible !important;
+}
+.portfolio-shell .skills-marquee-panel .portfolio-tech-marquee .tech-stack-card__content > span {
+  overflow: visible !important;
+  text-overflow: clip !important;
+  white-space: normal !important;
+  overflow-wrap: anywhere !important;
+}
+.portfolio-shell .skills-marquee-panel .portfolio-tech-marquee .tech-stack-card__category {
+  display: inline-flex !important;
+  width: fit-content !important;
+  max-width: 100% !important;
+}
+.portfolio-shell .skills-marquee-panel .portfolio-tech-marquee .tech-stack-card__description {
+  font-size: 11px !important;
+  line-height: 1.4 !important;
+}
+@media (max-width: 620px) {
+  .portfolio-shell .skills-marquee-panel .portfolio-tech-marquee .tech-stack-card {
+    width: 264px !important;
+    min-width: 264px !important;
+    max-width: 264px !important;
+    flex-basis: 264px !important;
+  }
+}

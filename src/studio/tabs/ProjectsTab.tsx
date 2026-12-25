@@ -35,6 +35,7 @@ export function ProjectsTab({ showToast }: ProjectsTabProps) {
   const [isSaving, setIsSaving] = useState(false);
   const [techInput, setTechInput] = useState('');
   const [highlightInput, setHighlightInput] = useState('');
+  const [pendingDelete, setPendingDelete] = useState<{ id: string; title: string } | null>(null);
 
   const handleOpenNew = () => {
     setEditingProject({
@@ -55,26 +56,52 @@ export function ProjectsTab({ showToast }: ProjectsTabProps) {
     setHighlightInput('');
   };
 
-  const handleEdit = (p: ProjectItem) => {
+  const handleOpenLOK = () => {
     setEditingProject({
-      ...p,
-      title: p.title || p.name || '',
-      name: p.name || p.title || '',
+      id: 'lok-password-manager',
+      name: 'L.O.K — Lock. Organize. Keep.',
+      title: 'L.O.K — Lock. Organize. Keep.',
+      tagline: 'Private, secure, cinematic credential management.',
+      description: 'L.O.K is a modern, security-focused password manager designed to securely store, organize, and manage digital credentials. It features client-side encryption, multi-factor authentication, secure account recovery, and session management, wrapped in a minimalist, cinematic interface that prioritizes privacy and user experience.',
+      category: 'Cybersecurity · Full-Stack Web Application',
+      role: 'Full-Stack Developer',
+      status: 'Live',
+      liveUrl: 'https://lok-snowy.vercel.app/',
+      technologies: ['React', 'TypeScript', 'Supabase', 'Vercel'],
+      keyHighlights: ['Client-side encryption', 'Multi-factor authentication', 'Secure account recovery', 'Session management'],
+      featured: false,
+      sortOrder: projects.length + 1,
     });
     setTechInput('');
     setHighlightInput('');
   };
 
-  const handleDelete = async (id: string, title: string) => {
-    if (!window.confirm(`Are you sure you want to delete project "${title}"?`)) return;
+  const handleEdit = (p: ProjectItem) => {
+    setEditingProject({
+      ...p,
+      title: p.title || p.name || '',
+      name: p.name || p.title || '',
+      imageUrl: p.imageUrl || p.image || p.coverImageUrl || '',
+      keyHighlights: p.keyHighlights || p.whatIWorkedOn || [],
+    });
+    setTechInput('');
+    setHighlightInput('');
+  };
+
+  const handleDelete = (id: string, title: string) => {
+    setPendingDelete({ id, title });
+  };
+
+  const confirmDeleteProject = async () => {
+    if (!pendingDelete) return;
+    const { id } = pendingDelete;
     try {
       await deleteProject(id);
-      showToast('Project deleted successfully', 'success');
-      if (editingProject?.id === id) {
-        setEditingProject(null);
-      }
+      showToast('Project removed from your portfolio', 'success');
+      if (editingProject?.id === id) setEditingProject(null);
+      setPendingDelete(null);
     } catch (err: any) {
-      showToast('Failed to delete project', 'error');
+      showToast(err?.message || 'Failed to delete project', 'error');
     }
   };
 
@@ -100,7 +127,7 @@ export function ProjectsTab({ showToast }: ProjectsTabProps) {
     setIsUploading(true);
     try {
       const res = await uploadMediaToSupabase(file, 'projects');
-      setEditingProject((prev) => ({ ...prev!, imageUrl: res.url }));
+      setEditingProject((prev) => prev ? ({ ...prev, imageUrl: res.url, image: res.url, coverImageUrl: res.url }) : prev);
       showToast('Project preview image uploaded!', 'success');
     } catch (err: any) {
       showToast(err.message || 'Image upload failed', 'error');
@@ -155,6 +182,10 @@ export function ProjectsTab({ showToast }: ProjectsTabProps) {
         ...editingProject,
         title,
         name: title,
+        image: editingProject.imageUrl || '',
+        coverImageUrl: editingProject.imageUrl || '',
+        whatIWorkedOn: editingProject.keyHighlights || [],
+        isFeatured: editingProject.featured ?? editingProject.isFeatured,
       } as ProjectItem);
       showToast(`Project "${title}" saved!`, 'success');
       setEditingProject(null);
@@ -172,17 +203,21 @@ export function ProjectsTab({ showToast }: ProjectsTabProps) {
         <div>
           <h2 className="text-xl font-bold tracking-tight text-[#E0E7FF]">Portfolio Projects</h2>
           <p className="text-xs text-[#94A3B8]">
-            Manage featured software systems, clinical platforms, repositories, and live deployment links.
+            Add, update, reorder or remove projects. Every edit has a clear Save button.
           </p>
         </div>
+        <div className="flex flex-wrap gap-2">
+          {!projects.some((project) => project.id === 'lok-password-manager' || /^L\.O\.K/i.test(project.name || project.title || '')) && <button type="button" onClick={handleOpenLOK} className="inline-flex items-center gap-2 rounded-xl border-2 border-[#29251F] bg-[#FFE27A] px-4 py-2.5 text-xs font-bold text-[#29251F] shadow-[3px_3px_0_#29251F]"><Plus className="h-4 w-4"/>Add L.O.K project</button>}
         <button
           onClick={handleOpenNew}
           className="inline-flex items-center gap-2 rounded-xl bg-[#2563EB] px-4 py-2.5 text-xs font-semibold text-white shadow-md hover:bg-[#1D4ED8] transition-all cursor-pointer"
         >
           <Plus className="h-4 w-4" />
-          <span>Add New Project</span>
+          <span>+ New project</span>
         </button>
+        </div>
       </div>
+      <p className="mb-4 rounded-xl border border-[#D8CDBB] bg-[#FFF9E8] px-4 py-3 text-sm text-[#514B43]">To edit a project, choose <strong>Edit</strong>. To change the order, use the up/down arrows. <strong>Delete</strong> asks for confirmation before removing anything.</p>
 
       {/* Projects List */}
       <div className="studio-project-list">
@@ -282,22 +317,37 @@ export function ProjectsTab({ showToast }: ProjectsTabProps) {
                 type="button"
                 onClick={() => handleEdit(project)}
                 className="p-2 text-[#64748B] hover:text-[#60A5FA] transition-colors cursor-pointer"
-                title="Edit Project"
+                title="Edit project details"
+                aria-label={`Edit ${project.title || project.name}`}
               >
-                <Edit2 className="h-4 w-4" />
+                <Edit2 className="h-4 w-4" /><span className="ml-1 text-xs font-semibold">Edit</span>
               </button>
               <button
                 type="button"
                 onClick={() => handleDelete(project.id, project.title || project.name || 'Project')}
                 className="p-2 text-[#64748B] hover:text-red-400 transition-colors cursor-pointer"
-                title="Delete Project"
+                title="Remove this project"
+                aria-label={`Delete ${project.title || project.name}`}
               >
-                <Trash2 className="h-4 w-4" />
+                <Trash2 className="h-4 w-4" /><span className="ml-1 text-xs font-semibold">Delete</span>
               </button>
             </div>
           </div>
         ))}
       </div>
+
+      {pendingDelete && (
+        <div className="studio-project-modal-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setPendingDelete(null); }}>
+          <div className="studio-project-modal" role="alertdialog" aria-modal="true" aria-labelledby="delete-project-title" aria-describedby="delete-project-description">
+            <h3 id="delete-project-title" className="text-lg font-bold text-[#E0E7FF]">Remove this project?</h3>
+            <p id="delete-project-description" className="mt-3 text-sm leading-relaxed text-[#CBD5E1]">You are about to remove <strong>{pendingDelete.title}</strong> from your portfolio. This won't delete the external website or GitHub repository.</p>
+            <div className="mt-6 flex justify-end gap-3">
+              <button type="button" autoFocus onClick={() => setPendingDelete(null)} className="rounded-lg border border-[#64748B] px-4 py-2 text-sm text-[#E0E7FF]">Cancel</button>
+              <button type="button" onClick={() => void confirmDeleteProject()} className="rounded-lg bg-red-600 px-4 py-2 text-sm font-bold text-white">Yes, remove project</button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Edit / New Modal */}
       {editingProject && (
@@ -337,6 +387,7 @@ export function ProjectsTab({ showToast }: ProjectsTabProps) {
                   >
                     <option value="Creative Platform & Correspondence">Creative Platform & Correspondence</option>
                     <option value="Full Stack Applications">Full Stack Applications</option>
+                    <option value="Cybersecurity · Full-Stack Web Application">Cybersecurity · Full-Stack Web Application</option>
                     <option value="Enterprise Web Platforms">Enterprise Web Platforms</option>
                     <option value="Cloud Infrastructure & AI Tools">Cloud Infrastructure & AI Tools</option>
                     <option value="AI & FinTech Platform">AI & FinTech Platform</option>
@@ -348,6 +399,7 @@ export function ProjectsTab({ showToast }: ProjectsTabProps) {
                     {editingProject.category && ![
                       'Creative Platform & Correspondence',
                       'Full Stack Applications',
+                      'Cybersecurity · Full-Stack Web Application',
                       'Enterprise Web Platforms',
                       'Cloud Infrastructure & AI Tools',
                       'AI & FinTech Platform',
@@ -411,7 +463,8 @@ export function ProjectsTab({ showToast }: ProjectsTabProps) {
               </div>
 
               <div>
-                <label className="block text-xs font-medium text-[#CBD5E1] mb-1">Description</label>
+                <label className="block text-xs font-medium text-[#CBD5E1] mb-1">Project description</label>
+                <p className="mb-2 text-xs text-[#94A3B8]">Describe what the project does and why it matters to visitors.</p>
                 <textarea
                   rows={3}
                   value={editingProject.description || ''}
@@ -422,7 +475,9 @@ export function ProjectsTab({ showToast }: ProjectsTabProps) {
 
               {/* Image Upload */}
               <div>
-                <label className="block text-xs font-medium text-[#CBD5E1] mb-1">Project Preview Image</label>
+                <label className="block text-xs font-medium text-[#CBD5E1] mb-1">Project thumbnail (optional)</label>
+                <p className="mb-2 text-xs text-[#94A3B8]">Upload an image or paste its URL. Click Save Project afterward to attach it.</p>
+                {editingProject.imageUrl && <div className="mb-3 flex items-center gap-3"><img src={toGoogleDriveImageUrl(editingProject.imageUrl)} alt="Project thumbnail preview" className="h-20 w-32 rounded-lg border border-[#64748B] object-cover"/><button type="button" onClick={() => setEditingProject({ ...editingProject, imageUrl: '', image: '', coverImageUrl: '' })} className="rounded-lg border border-red-400 px-3 py-2 text-xs font-semibold text-red-300">Remove thumbnail</button></div>}
                 <div className="flex items-center gap-3">
                   <StudioDropzone
                     accept="image/*"
@@ -555,3 +610,4 @@ export function ProjectsTab({ showToast }: ProjectsTabProps) {
     </div>
   );
 }
+

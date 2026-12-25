@@ -307,5 +307,28 @@ export const projects: Project[] = [
       },
     },
   },
+  {
+    id: 'lok-password-manager',
+    number: '09',
+    name: 'L.O.K — Lock. Organize. Keep.',
+    title: 'L.O.K — Lock. Organize. Keep.',
+    category: 'Cybersecurity · Full-Stack Web Application',
+    tagline: 'Private, secure, cinematic credential management.',
+    description:
+      'L.O.K is a modern, security-focused password manager designed to securely store, organize, and manage digital credentials. It features client-side encryption, multi-factor authentication, secure account recovery, and session management, wrapped in a minimalist, cinematic interface that prioritizes privacy and user experience.',
+    whatIWorkedOn: [
+      'Designed client-side encryption and privacy-focused credential workflows',
+      'Implemented multi-factor authentication and secure recovery interfaces',
+      'Built session-management experiences and intuitive credential organization',
+      'Created a minimalist, cinematic, responsive product interface',
+    ],
+    technologies: ['React', 'TypeScript', 'Supabase', 'Vercel'],
+    status: 'Live',
+    liveUrl: 'https://lok-snowy.vercel.app/',
+    year: '2026',
+    accentColor: '#8f88c7',
+    gradient: 'from-indigo-900/40 via-slate-950/20 to-black/60',
+  },
 ];
+
 

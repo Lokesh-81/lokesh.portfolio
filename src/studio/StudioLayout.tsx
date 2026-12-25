@@ -6,7 +6,7 @@ import {
   LayoutDashboard, User, Compass, FileText, Briefcase, History, GraduationCap, Cpu,
   Award, Trophy, Languages, Share2, Phone, Inbox, Image as ImageIcon, FileCheck2,
   Settings, LogOut, ExternalLink, Menu, X, RefreshCw, Database, CheckCircle,
-  AlertCircle, Quote, BarChart3, Search, ChevronRight, PanelLeftClose, Command,
+  AlertCircle, Quote, BarChart3, Search, ChevronRight, PanelLeftClose, Command, type LucideIcon,
 } from 'lucide-react';
 
 import { DashboardTab } from './tabs/DashboardTab';
@@ -37,7 +37,8 @@ export type StudioTabId =
 
 interface StudioLayoutProps { onExitStudio: () => void; }
 
-const navGroups = [
+type StudioNavItem = { id: StudioTabId; label: string; icon: LucideIcon; description: string };
+const navGroups: ReadonlyArray<{ label: string; items: readonly StudioNavItem[] }> = [
   { label: 'Workspace', items: [
     { id: 'dashboard', label: 'Overview', icon: LayoutDashboard, description: 'Your portfolio at a glance' },
     { id: 'analytics', label: 'Analytics', icon: BarChart3, description: 'Traffic and engagement' },
@@ -72,7 +73,7 @@ const navGroups = [
 export function StudioLayout({ onExitStudio }: StudioLayoutProps) {
   const { profile, messages, isSupabaseConnected, supabaseDiagnostic, syncFromSupabase, logoutStudioAdmin, adminUser } = usePortfolio();
   const [activeTab, setActiveTab] = useState<StudioTabId>('dashboard');
-  const [activeNavGroup, setActiveNavGroup] = useState('Workspace');
+  const [activeNavGroup, setActiveNavGroup] = useState('All');
   const searchInputRef = useRef<HTMLInputElement>(null);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
@@ -84,7 +85,7 @@ export function StudioLayout({ onExitStudio }: StudioLayoutProps) {
   const activeItem = navGroups.flatMap((g) => g.items).find((item) => item.id === activeTab);
   const filteredGroups = useMemo(() => {
     const q = search.trim().toLowerCase();
-    const source = q ? navGroups : navGroups.filter((group) => group.label === activeNavGroup);
+    const source = q || activeNavGroup === 'All' ? navGroups : navGroups.filter((group) => group.label === activeNavGroup);
     return source.map((group) => ({ ...group, items: group.items.filter((item) => !q || item.label.toLowerCase().includes(q) || item.description.toLowerCase().includes(q)) })).filter((group) => group.items.length);
   }, [search, activeNavGroup]);
 
@@ -96,7 +97,7 @@ export function StudioLayout({ onExitStudio }: StudioLayoutProps) {
   const chooseTab = (id: string) => {
     setActiveTab(id as StudioTabId);
     const group = navGroups.find((entry) => entry.items.some((item) => item.id === id));
-    if (group) setActiveNavGroup(group.label);
+    if (group && activeNavGroup !== 'All') setActiveNavGroup(group.label);
     setSearch(''); setIsMobileMenuOpen(false);
   };
 
@@ -169,10 +170,11 @@ export function StudioLayout({ onExitStudio }: StudioLayoutProps) {
       </div>
       <div className="studio-sidebar-search">
         <Search size={15} />
-        <input ref={searchInputRef} value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Find an experience..." aria-label="Search Studio pages" />
+        <input ref={searchInputRef} value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search pages, projects, uploads..." aria-label="Search Studio pages" />
         <kbd>/</kbd>
       </div>
       {!search.trim() && <div className="studio-category-list" aria-label="Studio categories">
+        <button type="button" aria-pressed={activeNavGroup === 'All'} onClick={() => setActiveNavGroup('All')} className={`studio-category-button ${activeNavGroup === 'All' ? 'is-active' : ''}`}><span>All sections</span><small>{navGroups.reduce((count, group) => count + group.items.length, 0)}</small></button>
         {navGroups.map((group) => <button key={group.label} type="button" aria-pressed={activeNavGroup === group.label} onClick={() => setActiveNavGroup(group.label)} className={`studio-category-button ${activeNavGroup === group.label ? 'is-active' : ''}`}><span>{group.label}</span><small>{group.items.length}</small></button>)}
       </div>}
       <nav className="studio-nav" aria-label="Studio experiences">
@@ -222,6 +224,7 @@ export function StudioLayout({ onExitStudio }: StudioLayoutProps) {
             <div><div className="studio-eyebrow">YOUR CREATIVE WORKSPACE</div><h1>{activeItem?.label || 'Overview'}</h1><p>{activeItem?.description || 'Edit, organize, and publish the details that shape your portfolio.'}</p></div>
             <div className="studio-page-context"><span>EDITING AS</span><strong>{profile?.name || adminUser?.username || 'Lokesh'}</strong></div>
           </div>
+          <div className="mb-4 rounded-xl border border-[#D8CDBB] bg-[#FFF9E8] px-4 py-3 text-sm text-[#4F4639]" role="note"><strong>How Studio works:</strong> Open a section → make your changes → click Save. Uploaded files are listed in Media library. Always preview your public site after editing.</div>
           <div className="studio-tab-surface"><div key={activeTab} className="studio-tab-transition">{renderActiveTab()}</div></div>
           <footer className="studio-footer"><span>LOKESH / STUDIO</span><span>Changes are saved through your connected portfolio data store.</span></footer>
         </main>
@@ -229,3 +232,4 @@ export function StudioLayout({ onExitStudio }: StudioLayoutProps) {
     </div>
   );
 }
+

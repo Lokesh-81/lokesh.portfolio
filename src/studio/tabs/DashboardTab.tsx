@@ -161,6 +161,22 @@ export function DashboardTab({ onNavigateTab, onOpenPublicSite }: DashboardTabPr
 
   return (
     <div className="studio-overview">
+      <section className="mb-6 rounded-2xl border-2 border-[#29251F] bg-[#FFFDF7] p-5 text-[#29251F] shadow-[4px_4px_0_#29251F]" aria-labelledby="studio-start-title">
+        <p className="text-xs font-bold uppercase tracking-widest text-[#78654A]">Quick start · What do you want to do?</p>
+        <h2 id="studio-start-title" className="mt-2 text-2xl font-bold text-[#29251F]">Manage your portfolio easily</h2>
+        <p className="mt-1 text-sm text-[#675F52]">Choose an action below. You don't need to edit code or understand database settings.</p>
+        <div className="mt-5 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+          {[
+            { title: 'Add or edit a project', detail: 'Project name, details and link', tab: 'projects', icon: FolderGit2 },
+            { title: 'Upload photos or files', detail: 'Add, preview or remove media', tab: 'media', icon: FileText },
+            { title: 'Update my resume', detail: 'Upload and activate a PDF', tab: 'resume', icon: Eye },
+            { title: 'Change my details', detail: 'Bio, skills and profile', tab: 'profile', icon: Briefcase },
+          ].map((item) => {
+            const Icon = item.icon;
+            return <button key={item.tab} type="button" onClick={() => onNavigateTab(item.tab)} className="flex items-start gap-3 rounded-xl border border-[#D8CDBB] bg-white p-4 text-left transition hover:border-[#29251F] hover:bg-[#FFF3CD] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#29251F]"><Icon className="mt-0.5 shrink-0" size={20}/><span className="min-w-0"><strong className="block text-sm">{item.title}</strong><small className="mt-1 block text-xs text-[#6F675C]">{item.detail}</small></span><ArrowRight className="ml-auto shrink-0" size={14}/></button>;
+          })}
+        </div>
+      </section>
       <section className="studio-overview-hero">
         <div className="studio-overview-hero-copy">
           <span className="studio-overview-kicker">STUDIO / WORKBENCH</span>
@@ -249,3 +265,4 @@ export function DashboardTab({ onNavigateTab, onOpenPublicSite }: DashboardTabPr
     </div>
   );
 }
+
