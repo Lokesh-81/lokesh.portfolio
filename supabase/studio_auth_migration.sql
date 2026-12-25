@@ -3,9 +3,6 @@
 -- Target Database: Supabase PostgreSQL (https://xkkwfrwamvictgrhepgg.supabase.co)
 -- Authentication Model: Username + Password (NO Email required)
 -- Security: bcrypt (pgcrypto), secure cryptographic session tokens, RLS enforcement
--- Initial Admin Credentials:
---   Username: Lokesh
---   Password: lokesh81* (stored ONLY as bcrypt hash)
 -- ==============================================================================
 
 -- 1. Enable pgcrypto extension for crypt() and gen_salt()
@@ -41,18 +38,7 @@ CREATE INDEX IF NOT EXISTS idx_admin_sessions_expires ON public.admin_sessions(e
 ALTER TABLE public.admin_users ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.admin_sessions ENABLE ROW LEVEL SECURITY;
 
--- 5. Seed Initial Admin Account
--- Password 'lokesh81*' is hashed with bcrypt inside PostgreSQL
-INSERT INTO public.admin_users (username, password_hash, display_name, role)
-VALUES (
-  'Lokesh',
-  crypt('lokesh81*', gen_salt('bf', 10)),
-  'Lokesh',
-  'admin'
-)
-ON CONFLICT (username) DO UPDATE
-SET password_hash = crypt('lokesh81*', gen_salt('bf', 10)),
-    updated_at = NOW();
+-- 5. Create your administrator separately in the authorized SQL editor. No default passwords.
 
 -- 6. RPC: Authenticate Admin via Username + Password
 CREATE OR REPLACE FUNCTION public.studio_admin_login(
@@ -296,3 +282,4 @@ GRANT EXECUTE ON FUNCTION public.studio_admin_logout(TEXT) TO anon, authenticate
 GRANT EXECUTE ON FUNCTION public.studio_admin_logout_all(TEXT) TO anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.studio_admin_change_password(TEXT, TEXT, TEXT) TO anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.is_valid_admin_session() TO anon, authenticated;
+

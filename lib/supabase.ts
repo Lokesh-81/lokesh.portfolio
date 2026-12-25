@@ -1,4 +1,5 @@
 import { createClient, type User, type Session } from '@supabase/supabase-js';
+import { mergeRequiredProjects } from './project-catalog';
 import type { TestimonialItem } from '@/lib/portfolio-types';
 import { saveDocumentToDb, broadcastPortfolioSync, saveActiveResumeDocument } from '@/lib/document-storage';
 import {
@@ -54,6 +55,18 @@ export const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
   global: {
     headers: {
       'x-application-name': 'lokesh-portfolio-studio',
+    },
+    fetch: (input, init) => {
+      const headers = new Headers(init?.headers || (input instanceof Request ? input.headers : undefined));
+      if (typeof window !== 'undefined') {
+        try {
+          const token = localStorage.getItem('lokesh_studio_session_token') || sessionStorage.getItem('lokesh_studio_session_token');
+          const expires = localStorage.getItem('lokesh_studio_session_expires') || sessionStorage.getItem('lokesh_studio_session_expires');
+          const url = new URL(input instanceof Request ? input.url : String(input));
+          if (token && expires && Date.parse(expires) > Date.now() && url.origin === new URL(SUPABASE_URL).origin) headers.set('x-studio-token', token);
+        } catch { /* storage may be unavailable */ }
+      }
+      return fetch(input, { ...init, headers });
     },
   },
 });
@@ -695,23 +708,7 @@ export async function loadPortfolioDataset() {
     projects: (() => {
       const cached = getLocal<ProjectItem[]>(CACHE_KEYS.PROJECTS, initialProjectsData);
       const list = Array.isArray(cached) && cached.length > 0 ? cached : initialProjectsData;
-      const hasOldLetters = list.some(
-        (p) => p.id === 'old-letters' || p.name?.toLowerCase() === 'old-letters' || p.title?.toLowerCase() === 'old-letters'
-      );
-      const oldLettersItem = initialProjectsData.find((p) => p.id === 'old-letters');
-      const mergedList = hasOldLetters
-        ? list
-        : oldLettersItem
-        ? [...list, oldLettersItem]
-        : list;
-
-      const normalized = mergedList.map((p, idx) => ({
-        ...p,
-        title: p.title || p.name || 'Untitled Project',
-        name: p.name || p.title || 'Untitled Project',
-        display_order: p.display_order ?? p.sortOrder ?? p.order ?? idx + 1,
-        sortOrder: p.sortOrder ?? p.display_order ?? idx + 1,
-      })).sort((a, b) => (a.display_order ?? 0) - (b.display_order ?? 0));
+      const normalized = mergeRequiredProjects(list);
       setLocal(CACHE_KEYS.PROJECTS, normalized);
       return normalized;
     })(),
@@ -904,26 +901,7 @@ export async function loadPortfolioDataset() {
         sortOrder: row.display_order ?? idx + 1,
       }));
 
-      const hasOldLetters = dbProjects.some(
-        (p: any) => p.id === 'old-letters' || p.name?.toLowerCase() === 'old-letters' || p.title?.toLowerCase() === 'old-letters'
-      );
-      const oldLettersItem = initialProjectsData.find((p) => p.id === 'old-letters');
-      const normalizedOldLetters = oldLettersItem
-        ? {
-            ...oldLettersItem,
-            title: oldLettersItem.title || oldLettersItem.name || 'Old-Letters',
-            name: oldLettersItem.name || oldLettersItem.title || 'Old-Letters',
-            sortOrder: oldLettersItem.sortOrder ?? oldLettersItem.display_order ?? 8,
-            display_order: oldLettersItem.display_order ?? 8,
-          }
-        : null;
-
-      result.projects = (hasOldLetters
-        ? dbProjects
-        : normalizedOldLetters
-        ? [...dbProjects, normalizedOldLetters]
-        : dbProjects
-      ).sort((a: any, b: any) => (a.display_order ?? 0) - (b.display_order ?? 0)) as any;
+      result.projects = mergeRequiredProjects(dbProjects);
 
       setLocal(CACHE_KEYS.PROJECTS, result.projects);
     }
@@ -1076,3 +1054,4 @@ export async function testSupabaseConnection(): Promise<{
 }
 
 export { CACHE_KEYS, getLocal, setLocal };
+

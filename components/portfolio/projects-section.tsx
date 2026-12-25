@@ -11,7 +11,7 @@ export function ProjectsSection() {
   const { projects: contextProjects } = usePortfolio();
   const { t } = useLanguage();
   const [selectedCategory, setSelectedCategory] = useState('All');
-  const allProjects: Project[] = contextProjects?.length ? contextProjects as any : fallbackProjects;
+  const allProjects: Project[] = contextProjects?.length ? contextProjects.filter(project => project.isPublished !== false && project.visible !== false) as any : fallbackProjects;
   const categories = [
     { key: 'All', label: t('work.filter.all') },
     { key: 'AI & FinTech', label: t('work.filter.aiFintech') },

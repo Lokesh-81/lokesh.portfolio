@@ -1048,20 +1048,17 @@ export function PortfolioProvider({ children }: { children: React.ReactNode }) {
     passwordInput?: string,
     rememberMe: boolean = false
   ): Promise<{ success: boolean; error?: string }> => {
-    setIsAuthLoading(true)
-    try {
-      const username = passwordInput !== undefined ? usernameOrPass : 'Lokesh'
-      const password = passwordInput !== undefined ? passwordInput : usernameOrPass
-      const res = await studioAuth.login(username, password, rememberMe)
-      if (res.success) {
-        setIsAdminAuthenticated(true)
-        setAdminUser(res.user || { username: 'Lokesh', displayName: 'Lokesh', role: 'admin' })
-        return { success: true }
-      }
-      return { success: false, error: res.error || 'Invalid username or password' }
-    } finally {
-      setIsAuthLoading(false)
+    // Initial session verification and form submission have separate loading states.
+    // Toggling isAuthLoading here unmounts StudioLogin and discards its error state.
+    const username = passwordInput !== undefined ? usernameOrPass : 'Lokesh'
+    const password = passwordInput !== undefined ? passwordInput : usernameOrPass
+    const res = await studioAuth.login(username, password, rememberMe)
+    if (res.success && res.user) {
+      setIsAdminAuthenticated(true)
+      setAdminUser(res.user)
+      return { success: true }
     }
+    return { success: false, error: res.error || 'Incorrect username or password.' }
   }
 
   const logoutStudioAdmin = async () => {
@@ -1205,3 +1202,4 @@ export function usePortfolio(): PortfolioContextValue {
   }
   return context
 }
+

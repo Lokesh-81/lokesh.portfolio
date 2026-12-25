@@ -59,6 +59,7 @@ export function SettingsTab({ showToast }: SettingsTabProps) {
   const [dbHealth, setDbHealth] = useState<any>(null);
 
   // Security / Admin Password Change State
+  const [currentPassword, setCurrentPassword] = useState('');
   const [newPassword, setNewPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [showNewPassword, setShowNewPassword] = useState(false);
@@ -94,7 +95,7 @@ export function SettingsTab({ showToast }: SettingsTabProps) {
     try {
       const res = await studioAuthService.deleteAccountAndData(deletePassword);
       if (res.success) {
-        showToast('Account credentials and cached data erased successfully.', 'success');
+        showToast('Sessions revoked.', 'success');
         logoutStudioAdmin();
         window.location.href = '/';
       } else {
@@ -144,15 +145,20 @@ export function SettingsTab({ showToast }: SettingsTabProps) {
     e.preventDefault();
     setPasswordStatus(null);
 
+    if (!currentPassword) {
+      setPasswordStatus({ type: 'error', message: 'Enter your current password.' });
+      return;
+    }
+
     if (!newPassword) {
       setPasswordStatus({ type: 'error', message: 'Please enter a new password.' });
       return;
     }
 
-    if (newPassword.length < 6) {
+    if (newPassword.length < 12) {
       setPasswordStatus({
         type: 'error',
-        message: 'New password must be at least 6 characters long.',
+        message: 'New password must be at least 12 characters long.',
       });
       return;
     }
@@ -167,13 +173,14 @@ export function SettingsTab({ showToast }: SettingsTabProps) {
 
     setIsUpdatingPassword(true);
     try {
-      const res = await changeAdminPassword(newPassword);
+      const res = await changeAdminPassword(newPassword, currentPassword);
       if (res.success) {
         setPasswordStatus({
           type: 'success',
           message: res.message || 'Password successfully updated!',
         });
         showToast('Admin password updated successfully!', 'success');
+        setCurrentPassword('');
         setNewPassword('');
         setConfirmPassword('');
       } else {
@@ -357,11 +364,15 @@ export function SettingsTab({ showToast }: SettingsTabProps) {
           )}
 
           <form onSubmit={handleChangePassword} className="space-y-3">
+            <div>
+              <label htmlFor="studio-current-password" className="block text-xs font-medium text-[#CBD5E1] mb-1">Current password</label>
+              <input id="studio-current-password" type="password" autoComplete="current-password" required value={currentPassword} onChange={e => setCurrentPassword(e.target.value)} className="w-full rounded-xl border border-[#1F2937] bg-[#111827] px-3 py-2 text-sm text-[#E0E7FF]"/>
+            </div>
             <div className="grid gap-3 sm:grid-cols-2">
               {/* New Password */}
               <div>
                 <label className="block text-xs font-medium text-[#CBD5E1] mb-1">
-                  New Password (min 6 chars)
+                  New Password (min 12 chars)
                 </label>
                 <div className="relative">
                   <div className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3 text-[#64748B]">
@@ -689,3 +700,4 @@ export function SettingsTab({ showToast }: SettingsTabProps) {
     </div>
   );
 }
+

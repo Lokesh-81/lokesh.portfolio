@@ -60,3 +60,23 @@ test('Every project in initialProjectsData has a title and a name', () => {
     assert.ok(p.description && p.description.length > 0, `Project ${p.id} must have a description`);
   });
 });
+
+
+import { mergeRequiredProjects } from './project-catalog';
+
+test('L.O.K is retained when a populated CMS or old cache replaces static projects', () => {
+  const db = initialProjectsData.filter(p => p.id !== 'lok-password-manager');
+  const projects = mergeRequiredProjects(db);
+  assert.equal(projects.filter(p => p.id === 'lok-password-manager').length, 1);
+  assert.equal(projects.find(p => p.id === 'lok-password-manager')?.liveUrl, 'https://lok-snowy.vercel.app/');
+  assert.equal(projects.length, db.length + 1);
+});
+
+test('an existing L.O.K CMS record wins and is never duplicated or overwritten', () => {
+  const seed = initialProjectsData.find(p => p.id === 'lok-password-manager')!;
+  const custom = { ...seed, id: 'cms-lok', name: 'My edited project', title: 'My edited project', isPublished: false };
+  const merged = mergeRequiredProjects([custom]);
+  assert.equal(merged.filter(p => p.liveUrl === seed.liveUrl).length,1);
+  assert.equal(merged.find(p => p.id === 'cms-lok')?.title,'My edited project');
+  assert.equal(merged.find(p => p.id === 'cms-lok')?.isPublished,false);
+});
